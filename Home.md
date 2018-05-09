@@ -1,12 +1,44 @@
+---
+layout: tutorial_page
+permalink: /BiCG_2018_module9_star_fusion
+title: Bioinformatics for Cancer Genomics 2018 Gene Fusions Tutorial
+header1: Bioinformatics for Cancer Genomics 2018
+header2: Gene Fusions Tutorial - Star Fusion
+image: /site_images/CBW_cancerDNA_icon-16.jpg
+home: https://bioinformaticsdotca.github.io/bicg_2018
+---
+
 # Tutorial for the CTAT Fusion Toolkit, leveraging STAR-Fusion, FusionInspector, and Trinity
 
 The [Trinity Cancer Transcriptome Analysis Toolkit (CTAT)](https://github.com/NCIP/Trinity_CTAT/wiki) includes a suite of tools focused on identifying and characterizing fusion transcripts in cancer.  The tools and comprehensive workflow for fusion study via Trinity CTAT is illustrated below:
 
-<img src="images/TrinityCTAT-Fusion_overview.png" />
+<img src="https://github.com/bioinformaticsdotca/BiCG_2018/blob/master/module_9_CTAT_fusion_lab/images/TrinityCTAT-Fusion_overview.png?raw=true" width="750" />
+
 
 Tools leveraged within CTAT include [STAR-Fusion](https://github.com/STAR-Fusion/STAR-Fusion/wiki), [FusionInspector](https://github.com/FusionInspector/FusionInspector/wiki), and [Trinity](https://github.com/trinityrnaseq/trinityrnaseq/wiki). The tutorial below demonstrates the use of each of these utilities in identifying and characterizing cancer fusion transcripts.  Note that the STAR-Fusion software incorporates FusionInspector and several companion utilities that will be used for fusion analysis. 
 
 The Trinity CTAT Fusion workflow involves first running STAR-Fusion to identify candidate fusion transcripts based on discordant read alignments.  Predicted fusions are then 'in silico validated' using FusionInspector, which performs a more refined exploration of the candidate fusion transcripts, runs Trinity to de novo assemble fusion transcripts from the RNA-Seq reads, and provides the evidence in a suitable format to facilitate visualization.  Predicted fusions are annotated according to prior knowledge of fusion transcripts relevant to cancer biology (or previously observed in normal samples and less likely to be relevant to cancer), and assessed for the impact of the predicted fusion event on coding regions, indicating whether the fusion is in-frame or frame-shifted along with combinations of domains that are expected to exist in the chimeric protein.
+
+
+## Tutorial Software
+
+All software and data we'll be using for this tutorial are installed on the server.  To configure the software for your use, you'll need to copy the bundle to your workspace like so:
+
+    % cp -r ~/CourseData/CG_data/Module9/STAR-Fusion .
+
+Then configure an environmental variable that indicates the installation directory.
+
+First, enter your new STAR-Fusion subdirectory/
+
+    %  cd STAR-Fusion
+
+and set the following environmental variable like so:
+
+    %  export STAR_FUSION_HOME=`pwd`
+
+
+and that's the only configuration that should be necessary.
+
 
 ## Tutorial Data
 
@@ -23,37 +55,32 @@ The tutorial includes a small data set that can be leveraged using modest comput
     Meta data:
         CTAT_HumanFusionLib.mini.dat.gz : a small fusion annotation library
 
-Obtain the tutorial data by [downloading it from the tutorial release page](https://github.com/STAR-Fusion/STAR-Fusion-Tutorial/releases/tag/v0.0.1), or you can obtain it using 'git' like so:
-
-    # Optionally, obtain data set using git:
-    % git clone https://github.com/STAR-Fusion/STAR-Fusion-Tutorial.git
 
 
+These data are included in a STAR-Fusion-Tutorial/ subdirectory. Change to this directory:
 
-## Software requirements
+    % cd STAR-Fusion-Tutorial
 
-To run the full tutorial, you would need the following software installed (unless you use Docker (see below)):
+and examine the files that exist there:
 
-* [STAR-Fusion](https://github.com/STAR-Fusion/STAR-Fusion/wiki)
-* [STAR aligner](https://github.com/alexdobin/STAR)
-* [Trinity](https://github.com/trinityrnaseq/trinityrnaseq/wiki)
-* [GMAP](http://research-pub.gene.com/gmap/)
-* [NCBI BLAST+](ftp://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/LATEST/)
+    % ls -l
 
->Note, each tool above may have it's own additional software installation dependencies, such as samtools, jellyfish, salmon, etc...   It's easiest to just use our Docker image, if that's an option, as everything's already installed in it.
 
-###  Using Docker
+```
+-rw-rw-r-- 1 ubuntu ubuntu     1719 Mar 14 09:05 AnnotFilterRule.pm
+-rwxrwxr-x 1 ubuntu ubuntu      188 Mar 14 09:05 cleanMe.sh
+-rw-rw-r-- 1 ubuntu ubuntu     6586 Mar 14 09:05 CTAT_HumanFusionLib.mini.dat.gz
+-rw-rw-r-- 1 ubuntu ubuntu 11299925 Mar 14 09:05 minigenome.fa
+-rw-rw-r-- 1 ubuntu ubuntu 15636276 Mar 14 09:05 minigenome.gtf
+-rw-rw-r-- 1 ubuntu ubuntu      129 Mar 14 09:05 README.md
+-rw-rw-r-- 1 ubuntu ubuntu 41380839 Mar 14 09:05 rnaseq_1.fastq.gz
+-rw-rw-r-- 1 ubuntu ubuntu 45350714 Mar 14 09:05 rnaseq_2.fastq.gz
+drwxrwxr-x 2 ubuntu ubuntu     4096 Mar 14 09:05 STAR-Fusion-Tutorial.wiki
+```
 
-Our [trinityctat/ctatfusion](https://hub.docker.com/r/trinityctat/ctatfusion/) Docker image contains all the above tools and their dependencies.  If you have Docker installed, you can use it very effectively here.
 
-    # First, cd into the STAR-Fusion-Tutorial directory (or whatever it's named in your download)
-    # Then, run Docker like so:
-    
-    docker run --rm -it -v `pwd`:/data trinityctat/ctatfusion:latest bash
+The following will take you through some initial data processing followed by fusion-finding via STAR-Fusion.
 
-    # The above should put you into the Docker environment.  
-    # Then go to the /data directory, where you'll find the tutorial data
-    cd /data
 
 ## Preparing a CTAT Genome Lib
 
@@ -61,7 +88,7 @@ Using the Trinity CTAT ecosystem of tools requires a CTAT genome lib, which is e
 
 To build our custom tutorial-supporting CTAT genome lib, run the following along with using the provided tutorial data files: 
 
->Below, we refer to ${STAR_FUSION_HOME} as the path to the base installation directory for STAR-Fusion.   In the Docker image, this is set as an environmental variable, so you can refer to it directly as $STAR_FUSION_HOME.  If you're not using Docker, consider setting this as an environmental variable for convenience.  
+
 
     % ${STAR_FUSION_HOME}/FusionFilter/prep_genome_lib.pl \
             --genome_fa minigenome.fa \
@@ -148,8 +175,119 @@ If you need the IGV software, you can launch it from [here](http://software.broa
 
 This FusionInspector view of the data would look like so:
 
-<img src="images/finspector_bcr--abl.png" />
+<img src="https://github.com/bioinformaticsdotca/BiCG_2018/blob/master/module_9_CTAT_fusion_lab/images/finspector_bcr--abl.png?raw=true" width="750" />
 
+More details about FusionInspector can be found on the [FusionInspector documentation wiki](https://github.com/FusionInspector/FusionInspector/wiki).
+
+## De novo Reconstruct Fusion Transcripts
+
+Use [Trinity](http://trinityrnaseq.github.io) to de novo reconstruct fusion transcripts like so:
+
+    %  ${STAR_FUSION_HOME}/STAR-Fusion \
+         --left_fq rnaseq_1.fastq.gz \
+         --right_fq rnaseq_2.fastq.gz \
+         --genome_lib_dir ctat_genome_lib_build_dir \
+         --FusionInspector validate \
+         --denovo_reconstruct
+     
+    # takes ~5 minutes
+    
+Now, reexamine the contents of the 'STAR-Fusion_outdir/FusionInspector-validate/' directory:
+
+    % ls -ltr STAR-Fusion_outdir/FusionInspector-validate/
+
+You'll find additional outputs:
+
+    finspector.gmap_trinity_GG.fusions.fasta # de novo reconstructed fusion transcripts
+    finspector.gmap_trinity_GG.fusions.gff3.bed # fusion transcript structure in the fusion contig context
+
+The 'finspector.gmap_trinity_GG.fusions.gff3.bed' can be uploaded into IGV for viewing along with the read evidence.
+
+
+## Fusion Coding Effect
+
+To explore the effect the fusion events have on coding regions of the fused genes, you can run:
+
+    %  ${STAR_FUSION_HOME}/STAR-Fusion \
+         --left_fq rnaseq_1.fastq.gz \
+         --right_fq rnaseq_2.fastq.gz \
+         --genome_lib_dir ctat_genome_lib_build_dir \
+         --examine_coding_effect 
+    
+     # takes a second
+
+You should now find an output file 'STAR-Fusion_outdir/star-fusion.fusion_predictions.abridged.coding_effect.tsv' that includes additional columns describing the impact of the fusion event on the coding regions.  Below, the extra columns and some examples are shown, with the fields transposed for easy viewing:
+
+
+```
+0       #FusionName
+1       JunctionReadCount
+2       SpanningFragCount
+3       SpliceType
+4       LeftGene
+5       LeftBreakpoint
+6       RightGene
+7       RightBreakpoint
+8       LargeAnchorSupport
+9       FFPM
+10      LeftBreakDinuc
+11      LeftBreakEntropy
+12      RightBreakDinuc
+13      RightBreakEntropy
+14      annots
+15      CDS_LEFT_ID
+16      CDS_LEFT_RANGE
+17      CDS_RIGHT_ID
+18      CDS_RIGHT_RANGE
+19      PROT_FUSION_TYPE
+20      FUSION_MODEL
+21      FUSION_CDS
+22      FUSION_TRANSL
+23      PFAM_LEFT
+24      PFAM_RIGHT
+
+0	ARFGEF2--SULF2
+1	2
+2	13
+3	ONLY_REF_SPLICE
+4	ARFGEF2^ARFGEF2
+5	minigenome:4071002:+
+6	SULF2^SULF2
+7	minigenome:4059796:-
+8	NO_LDAS
+9	20.4557
+10	GT
+11	1.6895
+12	AG
+13	1.9656
+14	["Klijn_CellLines","FA_CancerSupp","CCLE","INTRACHROMOSOMAL[minigenome:0.00Mb]","LOCAL_INVERSION:+:-:[3001]"]
+15	ARFGEF2^ENST00000371917.4
+16	1-121
+17	SULF2^ENST00000359930.4
+18	176-2610
+19	INFRAME
+20	minigenome|+|[0]4070882-4071002[0]<==>minigenome|-|[2]4020222-4020249[2]|[1]4021256-4021309[2]|[1]4021554-4021587[1]|[0]4023630-4023753[0]|[2]4024927-4025069[1]|[0]4025310-4025479[2]|[1]4025987-4026046[2]|[1]4027056-4027150[0]|[2]4027714-4027810[2]|[1]4028117-4028345[1]|[0]4031209-4031404[0]|[2]4035505-4035634[2]|[1]4036089-4036145[2]|[1]4037687-4037815[2]|[1]4042005-4042180[0]|[2]4043442-4043592[2]|[1]4049137-4049306[0]|[2]4051324-4051475[1]|[0]4059557-4059796[1]
+21	atgcaggagagccagaccaagagcatgttcgtgtcccgggccctggagaagatcctagccgacaaggaggtgaagcggccccagcactcccagctgcgcagggcctgccaggtggcgctcgGTTCCATGCAGGTGATGAACAAGACCCGGCGCATCATGGAGCAGGGCGGGGCGCACTTCATCAACGCCTTCGTGACCACACCCATGTGCTGCCCCTCACGCTCCTCCATCCTCACTGGCAAGTACGTCCACAACCACAACACCTACACCAACAATGAGAACTGCTCCTCGCCCTCCTGGCAGGCACAGCACGAGAGCCGCACCTTTGCCGTGTACCTCAATAGCACTGGCTACCGGACAGCTTTCTTCGGGAAGTATCTTAATGAATACAACGGCTCCTACGTGCCACCCGGCTGGAAGGAGTGGGTCGGACTCCTTAAAAACTCCCGCTTTTATAACTACACGCTGTGTCGGAACGGGGTGAAAGAGAAGCACGGCTCCGACTACTCCAAGGATTACCTCACAGACCTCATCACCAATGACAGCGTGAGCTTCTTCCGCACGTCCAAGAAGATGTACCCGCACAGGCCAGTCCTCATGGTCATCAGCCATGCAGCCCCCCACGGCCCTGAGGATTCAGCCCCACAATATTCACGCCTCTTCCCAAACGCATCTCAGCACATCACGCCGAGCTACAACTACGCGCCCAACCCGGACAAACACTGGATCATGCGCTACACGGGGCCCATGAAGCCCATCCACATGGAATTCACCAACATGCTCCAGCGGAAGCGCTTGCAGACCCTCATGTCGGTGGACGACTCCATGGAGACGATTTACAACATGCTGGTTGAGACGGGCGAGCTGGACAACACGTACATCGTATACACCGCCGACCACGGTTACCACATCGGCCAGTTTGGCCTGGTGAAAGGGAAATCCATGCCATATGAGTTTGACATCAGGGTCCCGTTCTACGTGAGGGGCCCCAACGTGGAAGCCGGCTGTCTGAATCCCCACATCGTCCTCAACATTGACCTGGCCCCCACCATCCTGGACATTGCAGGCCTGGACATACCTGCGGATATGGACGGGAAATCCATCCTCAAGCTGCTGGACACGGAGCGGCCGGTGAATCGGTTTCACTTGAAAAAGAAGATGAGGGTCTGGCGGGACTCCTTCTTGGTGGAGAGAGGCAAGCTGCTACACAAGAGAGACAATGACAAGGTGGACGCCCAGGAGGAGAACTTTCTGCCCAAGTACCAGCGTGTGAAGGACCTGTGTCAGCGTGCTGAGTACCAGACGGCGTGTGAGCAGCTGGGACAGAAGTGGCAGTGTGTGGAGGACGCCACGGGGAAGCTGAAGCTGCATAAGTGCAAGGGCCCCATGCGGCTGGGCGGCAGCAGAGCCCTCTCCAACCTCGTGCCCAAGTACTACGGGCAGGGCAGCGAGGCCTGCACCTGTGACAGCGGGGACTACAAGCTCAGCCTGGCCGGACGCCGGAAAAAACTCTTCAAGAAGAAGTACAAGGCCAGCTATGTCCGCAGTCGCTCCATCCGCTCAGTGGCCATCGAGGTGGACGGCAGGGTGTACCACGTAGGCCTGGGTGATGCCGCCCAGCCCCGAAACCTCACCAAGCGGCACTGGCCAGGGGCCCCTGAGGACCAAGATGACAAGGATGGTGGGGACTTCAGTGGCACTGGAGGCCTTCCCGACTACTCAGCCGCCAACCCCATTAAAGTGACACATCGGTGCTACATCCTAGAGAACGACACAGTCCAGTGTGACCTGGACCTGTACAAGTCCCTGCAGGCCTGGAAAGACCACAAGCTGCACATCGACCACGAGATTGAAACCCTGCAGAACAAAATTAAGAACCTGAGGGAAGTCCGAGGTCACCTGAAGAAAAAGCGGCCAGAAGAATGTGACTGTCACAAAATCAGCTACCACACCCAGCACAAAGGCCGCCTCAAGCACAGAGGCTCCAGTCTGCATCCTTTCAGGAAGGGCCTGCAAGAGAAGGACAAGGTGTGGCTGTTGCGGGAGCAGAAGCGCAAGAAGAAACTCCGCAAGCTGCTCAAGCGCCTGCAGAACAACGACACGTGCAGCATGCCAGGCCTCACGTGCTTCACCCACGACAACCAGCACTGGCAGACGGCGCCTTTCTGGACACTGGGGCCTTTCTGTGCCTGCACCAGCGCCAACAATAACACGTACTGGTGCATGAGGACCATCAATGAGACTCACAATTTCCTCTTCTGTGAATTTGCAACTGGCTTCCTAGAGTACTTTGATCTCAACACAGACCCCTACCAGCTGATGAATGCAGTGAACACACTGGACAGGGATGTCCTCAACCAGCTACACGTACAGCTCATGGAGCTGAGGAGCTGCAAGGGTTACAAGCAGTGTAACCCCCGGACTCGAAACATGGACCTGGGACTTAAAGATGGAGGAAGCTATGAGCAATACAGGCAGTTTCAGCGTCGAAAGTGGCCAGAAATGAAGAGACCTTCTTCCAAATCACTGGGACAACTGTGGGAAGGCTGGGAAGGT
+22	MQESQTKSMFVSRALEKILADKEVKRPQHSQLRRACQVALGSMQVMNKTRRIMEQGGAHFINAFVTTPMCCPSRSSILTGKYVHNHNTYTNNENCSSPSWQAQHESRTFAVYLNSTGYRTAFFGKYLNEYNGSYVPPGWKEWVGLLKNSRFYNYTLCRNGVKEKHGSDYSKDYLTDLITNDSVSFFRTSKKMYPHRPVLMVISHAAPHGPEDSAPQYSRLFPNASQHITPSYNYAPNPDKHWIMRYTGPMKPIHMEFTNMLQRKRLQTLMSVDDSMETIYNMLVETGELDNTYIVYTADHGYHIGQFGLVKGKSMPYEFDIRVPFYVRGPNVEAGCLNPHIVLNIDLAPTILDIAGLDIPADMDGKSILKLLDTERPVNRFHLKKKMRVWRDSFLVERGKLLHKRDNDKVDAQEENFLPKYQRVKDLCQRAEYQTACEQLGQKWQCVEDATGKLKLHKCKGPMRLGGSRALSNLVPKYYGQGSEACTCDSGDYKLSLAGRRKKLFKKKYKASYVRSRSIRSVAIEVDGRVYHVGLGDAAQPRNLTKRHWPGAPEDQDDKDGGDFSGTGGLPDYSAANPIKVTHRCYILENDTVQCDLDLYKSLQAWKDHKLHIDHEIETLQNKIKNLREVRGHLKKKRPEECDCHKISYHTQHKGRLKHRGSSLHPFRKGLQEKDKVWLLREQKRKKKLRKLLKRLQNNDTCSMPGLTCFTHDNQHWQTAPFWTLGPFCACTSANNNTYWCMRTINETHNFLFCEFATGFLEYFDLNTDPYQLMNAVNTLDRDVLNQLHVQLMELRSCKGYKQCNPRTRNMDLGLKDGGSYEQYRQFQRRKWPEMKRPSSKSLGQLWEGWEG
+23	DCB-PARTIAL|23-121~|1.8e-41^DUF1981|69-95|0.37^HEAT|73-95|0.013
+24	Sulfatase-PARTIAL|~176-374|3.5e-52^Phosphodiest-PARTIAL|~176-320|0.00054^Mannosyl_trans2|187-211|1.1^DUF4976|377-395|0.023^DUF5082|420-444|0.5^DUF3740|528-664|2.7e-52^CCDC73|619-667|8.5e-05^DUF5082|631-654|0.001^DUF3740|693-709|5.6^Mannosyl_trans2|745-793|0.00023^DUF4976|777-815|0.0014
+```
+
+## Do we really have to run each fusion analysis step separately as in the tutorial above?
+
+No...  you can actually have one command that includes all relevant parameters and you can run STAR-Fusion followed by FusionInspector, de novo reconstruction, and explore coding region impacts like so:
+
+    %  ${STAR_FUSION_HOME}/STAR-Fusion \
+         --left_fq rnaseq_1.fastq.gz \
+         --right_fq rnaseq_2.fastq.gz \
+         --genome_lib_dir ctat_genome_lib_build_dir \
+         --FusionInspector validate \
+         --denovo_reconstruct \
+         --examine_coding_effect
+
+## Closing Remarks
+
+Congratulations on making it through the CTAT Fusion tutorial.  For more information on Trinity CTAT and to stay current with our activities and developments, visit our [Trinity CTAT](https://github.com/NCIP/Trinity_CTAT/wiki) page and join our [Google Forum](https://groups.google.com/forum/#!forum/trinity_ctat_users)
 
 
 
