@@ -1,13 +1,3 @@
----
-layout: tutorial_page
-permalink: /BiCG_2018_module9_star_fusion
-title: Bioinformatics for Cancer Genomics 2018 Gene Fusions Tutorial
-header1: Bioinformatics for Cancer Genomics 2018
-header2: Gene Fusions Tutorial - Star Fusion
-image: /site_images/CBW_cancerDNA_icon-16.jpg
-home: https://bioinformaticsdotca.github.io/bicg_2018
----
-
 # Tutorial for the CTAT Fusion Toolkit, leveraging STAR-Fusion, FusionInspector, and Trinity
 
 The [Trinity Cancer Transcriptome Analysis Toolkit (CTAT)](https://github.com/NCIP/Trinity_CTAT/wiki) includes a suite of tools focused on identifying and characterizing fusion transcripts in cancer.  The tools and comprehensive workflow for fusion study via Trinity CTAT is illustrated below:
@@ -20,22 +10,36 @@ Tools leveraged within CTAT include [STAR-Fusion](https://github.com/STAR-Fusion
 The Trinity CTAT Fusion workflow involves first running STAR-Fusion to identify candidate fusion transcripts based on discordant read alignments.  Predicted fusions are then 'in silico validated' using FusionInspector, which performs a more refined exploration of the candidate fusion transcripts, runs Trinity to de novo assemble fusion transcripts from the RNA-Seq reads, and provides the evidence in a suitable format to facilitate visualization.  Predicted fusions are annotated according to prior knowledge of fusion transcripts relevant to cancer biology (or previously observed in normal samples and less likely to be relevant to cancer), and assessed for the impact of the predicted fusion event on coding regions, indicating whether the fusion is in-frame or frame-shifted along with combinations of domains that are expected to exist in the chimeric protein.
 
 
+## Broad Cancer Program Bootcamp Setup:
+
+Visit the [bootcamp user spreadsheet](http://path/to/spreadsheet) to identify the URL to your cloud instance containing the software.
+
+You will have two links which you can open up in separate browser windows:
+
+- SSH : your command-line interface to your cloud instance.
+- FileViewer : a simple web based file navigation facility.
+
+>Be sure to click on the urls assigned to your name. Otherwise, you will collide with another user.
+
+Log into your ssh session, using the following info at the prompts:
+Host/IP: localhost  (retain default, just hit return)
+Port [22]: 22 (retain default, just hit return)
+User: training
+password: training
+
+
 ## Tutorial Software
 
 All software and data we'll be using for this tutorial are installed on the server.  To configure the software for your use, you'll need to copy the bundle to your workspace like so:
 
-    % cp -r ~/CourseData/CG_data/Module9/STAR-Fusion .
+    % cp -r workshop_data/STAR-Fusion-Tutorial .
+    
 
-Then configure an environmental variable that indicates the installation directory.
+Next, for convenience, set the following environmental variables like so:
 
-First, enter your new STAR-Fusion subdirectory/
+    %  export STAR_FUSION_HOME=/usr/local/src/STAR-Fusion
 
-    %  cd STAR-Fusion
-
-and set the following environmental variable like so:
-
-    %  export STAR_FUSION_HOME=`pwd`
-
+    %  export TRINITY_HOME=/usr/local/src/trinityrnaseq-Trinity-v2.6.6 
 
 and that's the only configuration that should be necessary.
 
@@ -117,7 +121,7 @@ By default, the outputs are written to a subdirectory 'STAR-Fusion_outdir', wher
 
 Take a look at the format of the abridged output file:
 
-    % head head STAR-Fusion_outdir/star-fusion.fusion_predictions.abridged.tsv  | column -t 
+    % head STAR-Fusion_outdir/star-fusion.fusion_predictions.abridged.tsv  | column -t 
 
 ```
 #FusionName            JunctionReadCount  SpanningFragCount  SpliceType           LeftGene                     LeftBreakpoint        RightGene      RightBreakpoint       LargeAnchorSupport  FFPM      LeftBreakDinuc  LeftBreakEntropy  RightBreakDinuc  RightBreakEntropy  annots
