@@ -12,7 +12,7 @@ The Trinity CTAT Fusion workflow involves first running STAR-Fusion to identify 
 
 ## Broad Cancer Program Bootcamp Setup:
 
-Visit the [bootcamp user spreadsheet](http://path/to/spreadsheet) to identify the URL to your cloud instance containing the software.
+Visit the [bootcamp user spreadsheet](attendee-spreadsheet) to identify the URL to your cloud instance containing the software.
 
 You will have two links which you can open up in separate browser windows:
 
